@@ -1,0 +1,75 @@
+rules:
+  - id: unsafe-file-upload-no-extension-check
+    message: |
+      File uploaded and saved without validating the file extension or MIME type.
+      An attacker can upload a .php, .py, or .sh file and execute it if the
+      upload directory is web-accessible. Validate extension against an allowlist,
+      store outside the web root, and serve via a content-delivery handler.
+    severity: ERROR
+    languages: [python]
+    metadata:
+      category: security
+      cwe: "CWE-434: Unrestricted Upload of File with Dangerous Type"
+      owasp: "A04:2021 - Insecure Design"
+      confidence: HIGH
+      blog_post: docs/file-upload.md
+    patterns:
+      - pattern: |
+          $FILE = request.files[...]
+          ...
+          $FILE.save(...)
+      - pattern-not: |
+          $FILE = request.files[...]
+          ...
+          if ... $EXT ...:
+            ...
+          $FILE.save(...)
+
+  - id: unsafe-file-upload-path-traversal
+    message: |
+      File saved using a filename derived from user input without sanitisation.
+      A filename like "../../etc/cron.d/backdoor" allows path traversal — the
+      attacker controls where the file lands. Use werkzeug.utils.secure_filename()
+      and join with a fixed base directory.
+    severity: ERROR
+    languages: [python]
+    metadata:
+      category: security
+      cwe: "CWE-22: Improper Limitation of a Pathname to a Restricted Directory"
+      owasp: "A01:2021 - Broken Access Control"
+      confidence: HIGH
+    pattern-either:
+      - pattern: |
+          $FNAME = request.files[$KEY].filename
+          ...
+          open($FNAME, ...)
+      - pattern: |
+          $FNAME = request.files[$KEY].filename
+          ...
+          os.path.join($DIR, $FNAME)
+      - pattern: |
+          $FILE = request.files[...]
+          ...
+          $FILE.save(os.path.join($DIR, $FILE.filename))
+
+  - id: unsafe-file-upload-no-size-limit
+    message: |
+      File upload handler does not enforce a maximum content length.
+      Without a size cap an attacker can upload multi-gigabyte files causing
+      disk exhaustion or denial of service. Set MAX_CONTENT_LENGTH in Flask
+      or validate request.content_length before saving.
+    severity: WARNING
+    languages: [python]
+    metadata:
+      category: security
+      cwe: "CWE-770: Allocation of Resources Without Limits or Throttling"
+      confidence: MEDIUM
+    patterns:
+      - pattern: |
+          $FILE = request.files[...]
+          ...
+          $FILE.save(...)
+      - pattern-not: app.config['MAX_CONTENT_LENGTH'] = ...
+      - pattern-not: |
+          if request.content_length > ...:
+            ...

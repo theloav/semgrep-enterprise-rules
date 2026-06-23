@@ -1,0 +1,67 @@
+name: Semgrep Rule Validation
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate-rules:
+    name: Validate & Test Rules
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Semgrep
+        run: pip install semgrep
+
+      - name: Validate rule YAML syntax
+        run: |
+          for f in rules/*.yaml; do
+            echo "Validating $f ..."
+            semgrep --validate --config "$f"
+          done
+
+      - name: Run rule tests (TP/FP fixtures)
+        run: semgrep --test --config rules/ tests/
+
+      - name: Generate ATT&CK coverage summary
+        run: |
+          echo "## Semgrep Rule Coverage" >> $GITHUB_STEP_SUMMARY
+          echo "| Rule File | Rule IDs | Severity |" >> $GITHUB_STEP_SUMMARY
+          echo "|-----------|----------|----------|" >> $GITHUB_STEP_SUMMARY
+          for f in rules/*.yaml; do
+            ids=$(grep '^\s*- id:' "$f" | awk '{print $3}' | tr '\n' ', ' | sed 's/,$//')
+            sev=$(grep 'severity:' "$f" | head -1 | awk '{print $2}')
+            echo "| $f | $ids | $sev |" >> $GITHUB_STEP_SUMMARY
+          done
+
+      - name: Run Semgrep on demo app (show findings)
+        run: |
+          semgrep --config rules/ demo/ --json | \
+            python3 -c "
+          import json, sys
+          data = json.load(sys.stdin)
+          results = data.get('results', [])
+          print(f'Total findings in demo app: {len(results)}')
+          for r in results:
+              print(f\"  [{r['check_id']}] {r['path']}:{r['start']['line']}\")
+          "
+
+  lint-yaml:
+    name: Lint YAML
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install yamllint
+        run: pip install yamllint
+      - name: Lint rule files
+        run: yamllint -d relaxed rules/

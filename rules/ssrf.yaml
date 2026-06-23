@@ -1,0 +1,61 @@
+rules:
+  - id: ssrf-requests-user-controlled-url
+    message: |
+      Potential Server-Side Request Forgery (SSRF): HTTP request made with a
+      URL derived from user-controlled input. An attacker can redirect this
+      request to internal services (e.g. http://169.254.169.254/latest/meta-data/).
+      Validate and whitelist allowed URL schemes and hosts before making requests.
+    severity: ERROR
+    languages: [python]
+    metadata:
+      category: security
+      cwe: "CWE-918: Server-Side Request Forgery (SSRF)"
+      owasp: "A10:2021 - Server-Side Request Forgery"
+      confidence: HIGH
+      references:
+        - https://owasp.org/Top10/A10_2021-Server-Side_Request_Forgery_%28SSRF%29/
+      blog_post: docs/ssrf.md
+    patterns:
+      - pattern-either:
+          - pattern: requests.get($URL, ...)
+          - pattern: requests.post($URL, ...)
+          - pattern: requests.put($URL, ...)
+          - pattern: requests.request($METHOD, $URL, ...)
+          - pattern: urllib.request.urlopen($URL, ...)
+          - pattern: httpx.get($URL, ...)
+          - pattern: httpx.post($URL, ...)
+      - pattern-not-either:
+          - pattern: requests.get("...", ...)
+          - pattern: requests.post("...", ...)
+          - pattern: requests.put("...", ...)
+          - pattern: requests.request($METHOD, "...", ...)
+          - pattern: urllib.request.urlopen("...", ...)
+          - pattern: httpx.get("...", ...)
+          - pattern: httpx.post("...", ...)
+
+  - id: ssrf-user-url-from-request
+    message: |
+      Potential SSRF: URL for an outbound HTTP call is sourced from an HTTP
+      request parameter (request.args, request.form, request.json, request.data).
+      Sanitise and restrict allowed hosts before using this value in a network call.
+    severity: ERROR
+    languages: [python]
+    metadata:
+      category: security
+      cwe: "CWE-918: Server-Side Request Forgery (SSRF)"
+      owasp: "A10:2021 - Server-Side Request Forgery"
+      confidence: HIGH
+    patterns:
+      - pattern-either:
+          - pattern: |
+              $URL = request.args.get(...)
+              ...
+              requests.$METHOD($URL, ...)
+          - pattern: |
+              $URL = request.form.get(...)
+              ...
+              requests.$METHOD($URL, ...)
+          - pattern: |
+              $URL = request.json.get(...)
+              ...
+              requests.$METHOD($URL, ...)

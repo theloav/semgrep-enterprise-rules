@@ -1,0 +1,84 @@
+rules:
+  - id: sqli-string-format-in-query
+    message: |
+      SQL query constructed via string formatting with a variable. If that
+      variable originates from user input this is a SQL injection vulnerability.
+      Use parameterised queries / prepared statements:
+        cursor.execute("SELECT * FROM users WHERE id = %s", (user_id,))
+    severity: ERROR
+    languages: [python]
+    metadata:
+      category: security
+      cwe: "CWE-89: Improper Neutralization of Special Elements in SQL Command"
+      owasp: "A03:2021 - Injection"
+      confidence: HIGH
+      blog_post: docs/sqli.md
+    pattern-either:
+      - pattern: $CURSOR.execute("..." % ...)
+      - pattern: $CURSOR.execute("...".format(...))
+      - pattern: $CURSOR.execute(f"...")
+      - pattern: |
+          $Q = "..." % $VAR
+          ...
+          $CURSOR.execute($Q)
+      - pattern: |
+          $Q = f"..."
+          ...
+          $CURSOR.execute($Q)
+
+  - id: sqli-string-concat-in-query
+    message: |
+      SQL query built by concatenating strings with +. Even one user-controlled
+      segment makes the entire query injectable. Use parameterised queries
+      and let the database driver handle escaping.
+    severity: ERROR
+    languages: [python]
+    metadata:
+      category: security
+      cwe: "CWE-89: Improper Neutralization of Special Elements in SQL Command"
+      confidence: HIGH
+    pattern-either:
+      - pattern: $CURSOR.execute("..." + $VAR + "...")
+      - pattern: $CURSOR.execute("..." + $VAR)
+      - pattern: |
+          $Q = "..." + $VAR
+          ...
+          $CURSOR.execute($Q)
+
+  - id: sqli-raw-query-django
+    message: |
+      Django raw() or RawSQL() called with a string that is not a plain literal.
+      If any part of the SQL string is user-controlled this is SQL injection.
+      Use Django's ORM or pass parameters as the second argument to raw():
+        Model.objects.raw("SELECT * FROM t WHERE id = %s", [user_id])
+    severity: ERROR
+    languages: [python]
+    metadata:
+      category: security
+      cwe: "CWE-89: Improper Neutralization of Special Elements in SQL Command"
+      confidence: HIGH
+    pattern-either:
+      - pattern: $MODEL.objects.raw($QUERY % ...)
+      - pattern: $MODEL.objects.raw(f"...")
+      - pattern: $MODEL.objects.raw("..." + $VAR)
+      - pattern: RawSQL($QUERY % ...)
+      - pattern: RawSQL(f"...")
+
+  - id: sqli-sqlalchemy-text-unsafe
+    message: |
+      SQLAlchemy text() called with a formatted or concatenated string instead
+      of a plain literal with bound parameters. Use named parameters:
+        db.execute(text("SELECT * FROM t WHERE id = :id"), {"id": user_id})
+    severity: ERROR
+    languages: [python]
+    metadata:
+      category: security
+      cwe: "CWE-89: Improper Neutralization of Special Elements in SQL Command"
+      confidence: HIGH
+    pattern-either:
+      - pattern: text(f"...")
+      - pattern: text("..." % ...)
+      - pattern: text("..." + $VAR)
+      - pattern: $CONN.execute(f"...")
+      - pattern: $CONN.execute("..." % ...)
+      - pattern: $CONN.execute("..." + $VAR)

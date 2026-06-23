@@ -1,0 +1,53 @@
+rules:
+  - id: jwt-none-algorithm
+    message: |
+      JWT decoded with algorithms=["none"] or an empty algorithms list.
+      The "none" algorithm disables signature verification entirely — any token
+      with alg:none is accepted as valid, allowing an attacker to forge arbitrary
+      claims. Always specify a strong algorithm (e.g. ["HS256"] or ["RS256"]).
+    severity: ERROR
+    languages: [python]
+    metadata:
+      category: security
+      cwe: "CWE-347: Improper Verification of Cryptographic Signature"
+      owasp: "A02:2021 - Cryptographic Failures"
+      confidence: HIGH
+      references:
+        - https://auth0.com/blog/critical-vulnerabilities-in-json-web-token-libraries/
+      blog_post: docs/jwt-none.md
+    pattern-either:
+      - pattern: jwt.decode($TOKEN, $SECRET, algorithms=["none"])
+      - pattern: jwt.decode($TOKEN, $SECRET, algorithms=[])
+      - pattern: jwt.decode($TOKEN, $SECRET, options={"verify_signature": False})
+      - pattern: jwt.decode($TOKEN, options={"verify_signature": False}, ...)
+
+  - id: jwt-decode-without-algorithms
+    message: |
+      jwt.decode() called without an explicit algorithms parameter.
+      Older versions of PyJWT default to accepting any algorithm including "none".
+      Explicitly pass algorithms=["HS256"] (or your algorithm) to prevent
+      algorithm confusion attacks.
+    severity: WARNING
+    languages: [python]
+    metadata:
+      category: security
+      cwe: "CWE-347: Improper Verification of Cryptographic Signature"
+      confidence: MEDIUM
+    patterns:
+      - pattern: jwt.decode($TOKEN, ...)
+      - pattern-not: jwt.decode($TOKEN, ..., algorithms=[...], ...)
+
+  - id: jwt-hardcoded-secret
+    message: |
+      JWT signed or verified with a hardcoded string secret. Hardcoded secrets
+      are trivially extractable from source code and binaries. Store JWT secrets
+      in environment variables or a secrets manager.
+    severity: ERROR
+    languages: [python]
+    metadata:
+      category: security
+      cwe: "CWE-321: Use of Hard-coded Cryptographic Key"
+      confidence: HIGH
+    pattern-either:
+      - pattern: jwt.encode($PAYLOAD, "...", ...)
+      - pattern: jwt.decode($TOKEN, "...", ...)
