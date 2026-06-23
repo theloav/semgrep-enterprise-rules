@@ -18,9 +18,8 @@ rules:
       - pattern-either:
           - pattern: os.system($CMD)
           - pattern: os.popen($CMD)
-      - pattern-not-either:
-          - pattern: os.system("...")
-          - pattern: os.popen("...")
+      - pattern-not: os.system("...")
+      - pattern-not: os.popen("...")
 
   - id: command-injection-subprocess-shell
     message: |

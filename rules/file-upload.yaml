@@ -21,7 +21,13 @@ rules:
       - pattern-not: |
           $FILE = request.files[...]
           ...
-          if ... $EXT ...:
+          if $EXT not in ...:
+            ...
+          $FILE.save(...)
+      - pattern-not: |
+          $FILE = request.files[...]
+          ...
+          if $EXT in ...:
             ...
           $FILE.save(...)
 

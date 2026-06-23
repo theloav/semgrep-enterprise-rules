@@ -18,8 +18,8 @@ rules:
     pattern-either:
       - pattern: jwt.decode($TOKEN, $SECRET, algorithms=["none"])
       - pattern: jwt.decode($TOKEN, $SECRET, algorithms=[])
-      - pattern: jwt.decode($TOKEN, $SECRET, options={"verify_signature": False})
-      - pattern: jwt.decode($TOKEN, options={"verify_signature": False}, ...)
+      - pattern: 'jwt.decode($TOKEN, $SECRET, options={"verify_signature": False})'
+      - pattern: 'jwt.decode($TOKEN, options={"verify_signature": False}, ...)'
 
   - id: jwt-decode-without-algorithms
     message: |

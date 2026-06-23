@@ -24,14 +24,13 @@ rules:
           - pattern: urllib.request.urlopen($URL, ...)
           - pattern: httpx.get($URL, ...)
           - pattern: httpx.post($URL, ...)
-      - pattern-not-either:
-          - pattern: requests.get("...", ...)
-          - pattern: requests.post("...", ...)
-          - pattern: requests.put("...", ...)
-          - pattern: requests.request($METHOD, "...", ...)
-          - pattern: urllib.request.urlopen("...", ...)
-          - pattern: httpx.get("...", ...)
-          - pattern: httpx.post("...", ...)
+      - pattern-not: requests.get("...", ...)
+      - pattern-not: requests.post("...", ...)
+      - pattern-not: requests.put("...", ...)
+      - pattern-not: requests.request($METHOD, "...", ...)
+      - pattern-not: urllib.request.urlopen("...", ...)
+      - pattern-not: httpx.get("...", ...)
+      - pattern-not: httpx.post("...", ...)
 
   - id: ssrf-user-url-from-request
     message: |
